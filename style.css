@@ -1,0 +1,145 @@
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; min-height: 100%; background: #07152d;
+  color: white; font-family: "Courier New", monospace;
+}
+body { display: flex; justify-content: center; align-items: flex-start; }
+#app { width: 100%; display: flex; justify-content: center; }
+.stage {
+  position: relative; overflow: hidden; width: min(100vw, 1000px);
+  aspect-ratio: 3 / 2; background: #10294b; isolation: isolate;
+  image-rendering: pixelated; touch-action: manipulation;
+}
+.scene {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: fill; image-rendering: pixelated; user-select: none;
+  pointer-events: none;
+}
+.layer { position: absolute; inset: 0; overflow: hidden; }
+.hotspot {
+  position: absolute; border: 0; padding: 0; margin: 0; background: transparent;
+  cursor: pointer; z-index: 20; -webkit-tap-highlight-color: transparent;
+}
+.hotspot:focus-visible { outline: 3px dashed #fff; outline-offset: 2px; }
+.snow {
+  position: absolute; top: -12%; z-index: 2; pointer-events: none;
+  width: var(--size); height: var(--size); object-fit: contain;
+  image-rendering: pixelated; animation: snow-fall var(--duration) linear var(--delay) infinite;
+  will-change: top, transform;
+}
+@keyframes snow-fall {
+  0% { top: -12%; transform: translateX(0) rotate(0deg); }
+  100% { top: 112%; transform: translateX(var(--drift)) rotate(260deg); }
+}
+.main-characters {
+  position: absolute; z-index: 4; width: 42%; height: auto; left: 29%; top: 32%;
+  animation: breathe 2.8s ease-in-out infinite; transform-origin: 50% 100%;
+  image-rendering: pixelated; pointer-events: none;
+}
+@keyframes breathe { 0%,100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-1.2%) scale(1.012); } }
+.falling {
+  position: absolute; z-index: 8; width: 12%; height: auto; cursor: pointer;
+  image-rendering: pixelated; user-select: none; touch-action: manipulation;
+}
+.falling.bomb { width: 10%; }
+.hud {
+  position: absolute; z-index: 15; left: 3%; top: 3%; padding: 1.2% 2%;
+  background: rgba(5,20,45,.78); border: 2px solid #d8eaff;
+  border-radius: 8px; font-size: clamp(10px, 2vw, 19px); line-height: 1.5;
+  text-shadow: 1px 1px #000;
+}
+.sound-toggle, .menu-toggle {
+  position: absolute; z-index: 30; top: 3%; width: 10%; height: 8%;
+  border: 2px solid rgba(255,255,255,.8); border-radius: 8px;
+  background: rgba(7,27,55,.82); color: white; font: bold clamp(10px,1.8vw,16px) "Courier New";
+  cursor: pointer;
+}
+.sound-toggle { right: 3%; }
+.menu-toggle { right: 15%; }
+.card-grid {
+  position: absolute; z-index: 8; left: 4%; top: 13%; width: 92%; height: 77%;
+  display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr);
+  gap: 1.1%;
+}
+.memory-card {
+  position: relative; min-width: 0; min-height: 0; border: 0; padding: 0;
+  background: transparent; cursor: pointer; perspective: 1000px;
+  image-rendering: pixelated; overflow: visible;
+}
+.memory-card-inner {
+  position: absolute; inset: 0; display: block;
+  transform-style: preserve-3d;
+  transition: transform .55s cubic-bezier(.2,.7,.2,1);
+  transform: rotateY(0deg);
+  will-change: transform;
+}
+.memory-card.open .memory-card-inner { transform: rotateY(180deg); }
+.memory-card-inner img {
+  position: absolute; inset: 0; display: block;
+  width: 100%; height: 100%; object-fit: contain;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  image-rendering: pixelated; pointer-events: none;
+}
+.memory-card-inner .back { transform: rotateY(0deg); }
+.memory-card-inner .front { transform: rotateY(180deg); }
+.memory-card.matched .front { filter: drop-shadow(0 0 7px #39ff72) drop-shadow(0 0 3px #39e96b); }
+.memory-card.wrong .front { filter: drop-shadow(0 0 5px #ff4b64); }
+.message {
+  position: absolute; z-index: 25; left: 50%; top: 8%; transform: translateX(-50%);
+  padding: 1.5% 3%; background: rgba(3,15,35,.9); border: 2px solid white;
+  border-radius: 8px; font-size: clamp(12px,2vw,20px); text-align: center;
+}
+.game-object { position: absolute; z-index: 10; object-fit: contain; image-rendering: pixelated; }
+.reward-character {
+  position: absolute; z-index: 12; width: 38%; height: 72%; max-width: 38%; object-fit: contain;
+  left: 2%; bottom: 4%; animation: breathe 1.8s ease-in-out infinite;
+}
+.letter {
+  position: absolute; z-index: 13; height: 88%; max-height: 88%; max-width: 58%; width: auto; object-fit: contain;
+  left: auto; right: 2%; top: 6%; cursor: pointer;
+}
+@media (max-width: 520px) {
+  .hud { font-size: 10px; }
+  .card-grid { left: 2%; width: 96%; top: 13%; height: 77%; gap: 1%; }
+  .main-characters { width: 42%; left: 29%; }
+}
+
+/* ÐŸÐ¾ÑÐ»ÐµÐ´Ð¾Ð²Ð°Ñ‚ÐµÐ»ÑŒÐ½Ð¾Ðµ Ð¾Ñ‚ÐºÑ€Ñ‹Ñ‚Ð¸Ðµ Ð¿Ð¾Ð´Ð°Ñ€ÐºÐ°, ÐºÐ¾Ð½Ð²ÐµÑ€Ñ‚Ð° Ð¸ Ð¿Ð¸ÑÑŒÐ¼Ð°. */
+.gift-present {
+  cursor: pointer;
+  transform-origin: 50% 75%;
+  animation: gift-shake .55s ease-in-out infinite;
+}
+@keyframes gift-shake {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  15% { transform: rotate(-5deg) translateY(-1%); }
+  30% { transform: rotate(5deg) translateY(0); }
+  45% { transform: rotate(-4deg) translateY(-1%); }
+  60% { transform: rotate(4deg) translateY(0); }
+  75% { transform: rotate(-2deg); }
+}
+.envelope-stage {
+  cursor: pointer;
+  animation: envelope-pop .45s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes envelope-pop {
+  from { opacity:  0; transform: scale(.55) translateY(8%); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* ÐŸÐ¸ÑÑŒÐ¼Ð¾ Ñ†ÐµÐ»Ð¸ÐºÐ¾Ð¼ Ð¿Ð¾Ð¼ÐµÑ‰Ð°ÐµÑ‚ÑÑ Ð² Ð¸Ð³Ñ€Ð¾Ð²ÑƒÑŽ Ð¾Ð±Ð»Ð°ÑÑ‚ÑŒ Ð½Ð° ÑÐºÑ€Ð°Ð½Ð°Ñ… Ñ€Ð°Ð·Ð½Ð¾Ð³Ð¾ Ñ€Ð°Ð·Ð¼ÐµÑ€Ð°. */
+.letter { height: 88%; max-height: 88%; max-width: 58%; object-fit: contain; }
+
+/* ÐšÐ½Ð¾Ð¿ÐºÐ° Ð·Ð°ÐºÑ€Ñ‹Ñ‚Ð¸Ñ Ð¿Ð¸ÑÑŒÐ¼Ð° Ð²Ð¾Ð·Ð²Ñ€Ð°Ñ‰Ð°ÐµÑ‚ Ðº ÑÐºÑ€Ð°Ð½Ñƒ Ð¿Ð¾Ð±ÐµÐ´Ñ‹ Ñ Ð¼ÐµÐ½ÑŽ Ð¸ Ð¿Ð¾Ð²Ñ‚Ð¾Ñ€Ð¾Ð¼. */
+.letter-close {
+  position: absolute; z-index: 30; right: 2%; top: 2%;
+  width: clamp(28px, 5.5%, 52px); height: clamp(28px, 5.5%, 52px);
+  display: flex; align-items: center; justify-content: center;
+  padding: 0; border: 2px solid #fff; border-radius: 50%;
+  background: rgba(7, 21, 45, .9); color: #fff;
+  font: bold clamp(22px, 3.8vw, 38px)/1 Arial, sans-serif;
+  cursor: pointer; text-shadow: 1px 1px 2px #000;
+  box-shadow: 0 2px 8px rgba(0,0,0,.45);
+}
+.letter-close:focus-visible { outline: 3px dashed #fff; outline-offset: 3px; }
