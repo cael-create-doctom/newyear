@@ -54,12 +54,23 @@ function play(name) {
 function clearTimers() { timers.forEach(clearTimeout); timers = []; }
 function later(fn, ms) { const t = setTimeout(fn, ms); timers.push(t); return t; }
 function image(file) { return IMG + file; }
+function updateStageMetrics() {
+  // One measured distance is shared by snow and falling objects.
+  // Transform-based movement avoids recalculating layout on every animation frame.
+  const height = stage.clientHeight || 600;
+  stage.style.setProperty("--fall-distance", `${height * 1.24}px`);
+}
+window.addEventListener("resize", updateStageMetrics, { passive: true });
+
 function setScene(file) {
-  scene.src = image(file);
   scene.onload = () => {
-    const ratio = scene.naturalWidth / scene.naturalHeight;
-    stage.style.aspectRatio = `${scene.naturalWidth} / ${scene.naturalHeight}`;
+    if (scene.naturalWidth && scene.naturalHeight) {
+      stage.style.aspectRatio = `${scene.naturalWidth} / ${scene.naturalHeight}`;
+    }
+    updateStageMetrics();
   };
+  scene.src = image(file);
+  updateStageMetrics();
 }
 function clearLayer() { layer.innerHTML = ""; }
 function el(tag, cls, parent = layer) {
@@ -107,7 +118,7 @@ function showMenu() {
   clearTimers(); clearLayer(); currentScreen = "menu";
   setScene(assets.menu);
   const chars = el("img", "main-characters"); chars.src = image(assets.characters);
-  addSnow(64, "snow menu-snow");
+  addSnow(28, "snow menu-snow");
   soundControl();
   // Нажимаются только две нарисованные игровые кнопки на исходном фоне.
   hotspot("Первая игра", 9, 78, 35, 18, () => startCatch(0));
@@ -149,7 +160,7 @@ function spawnCatchObject() {
   const startX=5+Math.random()*84;
   obj.style.left=startX+"%"; obj.style.top="-12%";
   const duration=13.5-(game.level*0.8);
-  obj.style.transition=`top ${duration}s linear`;
+  obj.style.transition=`transform ${duration}s linear`;
   const remove=()=>obj.remove();
   obj.onclick=()=>{
     if(game.ended) return;
@@ -161,7 +172,7 @@ function spawnCatchObject() {
       if(game.score>=cfg.goal) endCatch(true);
     }
   };
-  requestAnimationFrame(()=>requestAnimationFrame(()=>obj.style.top="112%"));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>obj.style.transform="translate3d(0, var(--fall-distance), 0)"));
   later(remove,duration*1000+100);
   later(spawnCatchObject,cfg.delay);
 }
@@ -294,12 +305,13 @@ function renderCards() {
   }
 
   [...grid.children].forEach((b,index)=>{
-    // Синхронизируем картинку с game.cards после перемешивания.
-    const front = b.querySelector(".front");
+    // После перемешивания синхронизируем лицевую сторону с новым элементом game.cards.
+    // Сами кнопки остаются на месте, поэтому анимация переворота не сбивается.
     const card = game.cards[index];
-    if (front && card) {
+    const front = b.querySelector(".front");
+    if (card && front && front.getAttribute("src") !== image(card.file)) {
       front.src = image(card.file);
-      front.alt = card.id;
+      front.alt = `${card.id} — ${card.type === "penguin" ? "пингвин" : "рыбка"}`;
     }
     b.classList.toggle("open",game.opened.includes(index)||game.matched.has(index));
     b.classList.toggle("matched",game.matched.has(index));
