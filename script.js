@@ -299,7 +299,8 @@ function renderCards() {
       front.className="front"; front.src=image(card.file); front.alt=card.id;
       inner.append(back,front);
       b.append(inner);
-      b.addEventListener("click",()=>flipCard(index));
+      b.dataset.cardIndex = String(index);
+      b.addEventListener("click",()=>flipCard(Number(b.dataset.cardIndex)));
       grid.appendChild(b);
     });
   }
@@ -307,11 +308,17 @@ function renderCards() {
   [...grid.children].forEach((b,index)=>{
     // После перемешивания синхронизируем лицевую сторону с новым элементом game.cards.
     // Сами кнопки остаются на месте, поэтому анимация переворота не сбивается.
+    b.dataset.cardIndex = String(index);
     const card = game.cards[index];
     const front = b.querySelector(".front");
-    if (card && front && front.getAttribute("src") !== image(card.file)) {
+    // Всегда синхронизируем картинку и подпись с текущими данными карты.
+    // Это важно на сложном уровне: после перемешивания карточка может
+    // оказаться на другом месте, а её изображение должно обновиться сразу.
+    if (card && front) {
       front.src = image(card.file);
       front.alt = `${card.id} — ${card.type === "penguin" ? "пингвин" : "рыбка"}`;
+      b.dataset.cardId = card.id;
+      b.dataset.cardType = card.type;
     }
     b.classList.toggle("open",game.opened.includes(index)||game.matched.has(index));
     b.classList.toggle("matched",game.matched.has(index));
