@@ -24,12 +24,13 @@ body { display: flex; justify-content: center; align-items: flex-start; }
 .snow {
   position: absolute; top: -12%; z-index: 2; pointer-events: none;
   width: var(--size); height: var(--size); object-fit: contain;
-  image-rendering: pixelated; animation: snow-fall var(--duration) linear var(--delay) infinite;
-  will-change: top, transform;
+  image-rendering: pixelated;
+  transform: translate3d(0, 0, 0);
+  animation: snow-fall var(--duration) linear var(--delay) infinite;
 }
 @keyframes snow-fall {
-  0% { top: -12%; transform: translateX(0) rotate(0deg); }
-  100% { top: 112%; transform: translateX(var(--drift)) rotate(260deg); }
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  100% { transform: translate3d(var(--drift), var(--fall-distance), 0) rotate(260deg); }
 }
 .main-characters {
   position: absolute; z-index: 4; width: 42%; height: auto; left: 29%; top: 32%;
@@ -41,6 +42,7 @@ body { display: flex; justify-content: center; align-items: flex-start; }
 .falling {
   position: absolute; z-index: 8; width: 12%; height: auto; cursor: pointer;
   image-rendering: pixelated; user-select: none; touch-action: manipulation;
+  transform: translate3d(0, 0, 0);
 }
 .falling.bomb { width: 10%; }
 .hud {
@@ -105,7 +107,7 @@ body { display: flex; justify-content: center; align-items: flex-start; }
   .main-characters { width: 42%; left: 29%; }
 }
 
-/* ÐŸÐ¾ÑÐ»ÐµÐ´Ð¾Ð²Ð°Ñ‚ÐµÐ»ÑŒÐ½Ð¾Ðµ Ð¾Ñ‚ÐºÑ€Ñ‹Ñ‚Ð¸Ðµ Ð¿Ð¾Ð´Ð°Ñ€ÐºÐ°, ÐºÐ¾Ð½Ð²ÐµÑ€Ñ‚Ð° Ð¸ Ð¿Ð¸ÑÑŒÐ¼Ð°. */
+/* ÃÅ¸ÃÂ¾Ã‘ÂÃÂ»ÃÂµÃÂ´ÃÂ¾ÃÂ²ÃÂ°Ã‘â€šÃÂµÃÂ»Ã‘Å’ÃÂ½ÃÂ¾ÃÂµ ÃÂ¾Ã‘â€šÃÂºÃ‘â‚¬Ã‘â€¹Ã‘â€šÃÂ¸ÃÂµ ÃÂ¿ÃÂ¾ÃÂ´ÃÂ°Ã‘â‚¬ÃÂºÃÂ°, ÃÂºÃÂ¾ÃÂ½ÃÂ²ÃÂµÃ‘â‚¬Ã‘â€šÃÂ° ÃÂ¸ ÃÂ¿ÃÂ¸Ã‘ÂÃ‘Å’ÃÂ¼ÃÂ°. */
 .gift-present {
   cursor: pointer;
   transform-origin: 50% 75%;
@@ -128,10 +130,10 @@ body { display: flex; justify-content: center; align-items: flex-start; }
   to { opacity: 1; transform: scale(1) translateY(0); }
 }
 
-/* ÐŸÐ¸ÑÑŒÐ¼Ð¾ Ñ†ÐµÐ»Ð¸ÐºÐ¾Ð¼ Ð¿Ð¾Ð¼ÐµÑ‰Ð°ÐµÑ‚ÑÑ Ð² Ð¸Ð³Ñ€Ð¾Ð²ÑƒÑŽ Ð¾Ð±Ð»Ð°ÑÑ‚ÑŒ Ð½Ð° ÑÐºÑ€Ð°Ð½Ð°Ñ… Ñ€Ð°Ð·Ð½Ð¾Ð³Ð¾ Ñ€Ð°Ð·Ð¼ÐµÑ€Ð°. */
+/* ÃÅ¸ÃÂ¸Ã‘ÂÃ‘Å’ÃÂ¼ÃÂ¾ Ã‘â€ ÃÂµÃÂ»ÃÂ¸ÃÂºÃÂ¾ÃÂ¼ ÃÂ¿ÃÂ¾ÃÂ¼ÃÂµÃ‘â€°ÃÂ°ÃÂµÃ‘â€šÃ‘ÂÃ‘Â ÃÂ² ÃÂ¸ÃÂ³Ã‘â‚¬ÃÂ¾ÃÂ²Ã‘Æ’Ã‘Å½ ÃÂ¾ÃÂ±ÃÂ»ÃÂ°Ã‘ÂÃ‘â€šÃ‘Å’ ÃÂ½ÃÂ° Ã‘ÂÃÂºÃ‘â‚¬ÃÂ°ÃÂ½ÃÂ°Ã‘â€¦ Ã‘â‚¬ÃÂ°ÃÂ·ÃÂ½ÃÂ¾ÃÂ³ÃÂ¾ Ã‘â‚¬ÃÂ°ÃÂ·ÃÂ¼ÃÂµÃ‘â‚¬ÃÂ°. */
 .letter { height: 88%; max-height: 88%; max-width: 58%; object-fit: contain; }
 
-/* ÐšÐ½Ð¾Ð¿ÐºÐ° Ð·Ð°ÐºÑ€Ñ‹Ñ‚Ð¸Ñ Ð¿Ð¸ÑÑŒÐ¼Ð° Ð²Ð¾Ð·Ð²Ñ€Ð°Ñ‰Ð°ÐµÑ‚ Ðº ÑÐºÑ€Ð°Ð½Ñƒ Ð¿Ð¾Ð±ÐµÐ´Ñ‹ Ñ Ð¼ÐµÐ½ÑŽ Ð¸ Ð¿Ð¾Ð²Ñ‚Ð¾Ñ€Ð¾Ð¼. */
+/* ÃÅ¡ÃÂ½ÃÂ¾ÃÂ¿ÃÂºÃÂ° ÃÂ·ÃÂ°ÃÂºÃ‘â‚¬Ã‘â€¹Ã‘â€šÃÂ¸Ã‘Â ÃÂ¿ÃÂ¸Ã‘ÂÃ‘Å’ÃÂ¼ÃÂ° ÃÂ²ÃÂ¾ÃÂ·ÃÂ²Ã‘â‚¬ÃÂ°Ã‘â€°ÃÂ°ÃÂµÃ‘â€š ÃÂº Ã‘ÂÃÂºÃ‘â‚¬ÃÂ°ÃÂ½Ã‘Æ’ ÃÂ¿ÃÂ¾ÃÂ±ÃÂµÃÂ´Ã‘â€¹ Ã‘Â ÃÂ¼ÃÂµÃÂ½Ã‘Å½ ÃÂ¸ ÃÂ¿ÃÂ¾ÃÂ²Ã‘â€šÃÂ¾Ã‘â‚¬ÃÂ¾ÃÂ¼. */
 .letter-close {
   position: absolute; z-index: 30; right: 2%; top: 2%;
   width: clamp(28px, 5.5%, 52px); height: clamp(28px, 5.5%, 52px);
@@ -143,3 +145,12 @@ body { display: flex; justify-content: center; align-items: flex-start; }
   box-shadow: 0 2px 8px rgba(0,0,0,.45);
 }
 .letter-close:focus-visible { outline: 3px dashed #fff; outline-offset: 3px; }
+
+/* Ð£Ð²Ð°Ð¶Ð°ÐµÑ‚ ÑÐ¸ÑÑ‚ÐµÐ¼Ð½ÑƒÑŽ Ð½Ð°ÑÑ‚Ñ€Ð¾Ð¹ÐºÑƒ ÑƒÐ¼ÐµÐ½ÑŒÑˆÐµÐ½Ð¸Ñ Ð´Ð²Ð¸Ð¶ÐµÐ½Ð¸Ñ. */
+@media (prefers-reduced-motion: reduce) {
+  .snow, .main-characters, .memory-card-inner, .gift-present, .envelope-stage, .reward-character {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
