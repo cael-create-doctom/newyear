@@ -145,7 +145,9 @@ function addCatchHud() {
 }
 function updateCatchHud() {
   const h=document.getElementById("catchHud"); if(!h) return;
-  h.innerHTML=`ПОДАРКИ: ${game.score}/${catchLevels[game.level].goal}<br>ВРЕМЯ: ${game.time} сек<br>УРОВЕНЬ: ${["ЛЁГКИЙ","СРЕДНИЙ","СЛОЖНЫЙ"][game.level]}`;
+  h.innerHTML=`ПОДАРКИ: ${game.score}/${catchLevels[game.level].goal}
+ВРЕМЯ: ${game.time} сек
+УРОВЕНЬ: ${["ЛЁГКИЙ","СРЕДНИЙ","СЛОЖНЫЙ"][game.level]}`;
 }
 function spawnCatchObject() {
   if (game.ended || currentScreen!=="catch") return;
@@ -235,114 +237,199 @@ function showLetter(index) {
   close.addEventListener("click", () => { play("click"); showWin(); });
 }
 
-/* MEMORY: каждая пара связывается одним id — профессия пингвина и его рыбка. */
+/* MEMORY: пары связаны одним id. Порядок карточек фиксированный, без перемешивания. */
 const memoryLevels=[
   {pairs:4,time:110,shuffle:false,bonus:false,missLimit:3},
   {pairs:6,time:90,shuffle:false,bonus:false,missLimit:5},
   {pairs:8,time:70,shuffle:false,bonus:true,missLimit:5}
 ];
-function shuffled(a) {
-  const b=a.slice();
-  for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}
-  return b;
-}
+
 function startMemory(level) {
   clearTimers(); clearLayer(); currentScreen="memory";
   const cfg=memoryLevels[level];
   const chosen=assets.penguins.slice(0,cfg.pairs);
-  let cards=[];
+  const cards=[];
   chosen.forEach(([id,penguin])=>{
-    const fish=assets.fish.find(x=>x[0]===id)[1];
-    cards.push({id,type:"penguin",file:penguin},{id,type:"fish",file:fish});
+    const fishEntry=assets.fish.find(x=>x[0]===id);
+    if (!fishEntry) {
+      console.error("Для пары не найдена рыбка:", id);
+      return;
+    }
+    // Каждая пара стоит рядом: сначала пингвин, затем соответствующая рыбка.
+    cards.push(
+      {id,type:"penguin",file:penguin},
+      {id,type:"fish",file:fishEntry[1]}
+    );
   });
-  // Случайно раскладываем карточки один раз при старте. Во время игры их позиции не меняются.
-  game={level,cfg,cards:shuffled(cards),opened:[],matched:new Set(),misses:0,moves:0,time:cfg.time,locked:false,ended:false};
+
+  game={
+    level,cfg,cards,opened:[],matched:new Set(),misses:0,moves:0,
+    time:cfg.time,locked:false,ended:false
+  };
   setScene(assets.game2); gameControls();
   const hud=el("div","hud"); hud.id="memoryHud";
   const grid=el("div","card-grid"); grid.id="cardGrid";
   renderCards(); updateMemoryHud();
+
   const tick=setInterval(()=>{
     if(game.ended){clearInterval(tick);return;}
     game.time--; updateMemoryHud();
     if(game.time<=0) endMemory(false,"Время вышло");
-  },1000); timers.push(tick);
+  },1000);
+  timers.push(tick);
 }
+
 function updateMemoryHud() {
   const h=document.getElementById("memoryHud"); if(!h)return;
-  h.innerHTML=`ПАРЫ: ${game.matched.size/2}/${game.cfg.pairs}<br>ВРЕМЯ: ${game.time} сек<br>ПРОМАХИ: ${game.misses}/${game.cfg.missLimit}<br>УРОВЕНЬ: ${["ЛЁГКИЙ","СРЕДНИЙ","СЛОЖНЫЙ"][game.level]}`;
+  h.innerHTML=`ПАРЫ: ${game.matched.size/2}/${game.cfg.pairs}
+ВРЕМЯ: ${game.time} сек
+ПРОМАХИ: ${game.misses}/${game.cfg.missLimit}
+УРОВЕНЬ: ${["ЛЁГКИЙ","СРЕДНИЙ","СЛОЖНЫЙ"][game.level]}`;
 }
+
 function renderCards() {
   const grid=document.getElementById("cardGrid"); if(!grid)return;
-  grid.style.gridTemplateColumns=`repeat(4, minmax(0, 1fr))`;
+  grid.style.gridTemplateColumns="repeat(4, minmax(0, 1fr))";
   grid.style.gridTemplateRows=`repeat(${Math.ceil(game.cards.length/4)}, minmax(0, 1fr))`;
+
   if(grid.children.length !== game.cards.length) {
     grid.innerHTML="";
     game.cards.forEach((card,index)=>{
       const b=document.createElement("button");
-      b.type="button"; b.className="memory-card";
+      b.type="button";
+      b.className="memory-card";
       b.setAttribute("aria-label","Карточка "+(index+1));
+
       const inner=document.createElement("span");
       inner.className="memory-card-inner";
+
       const back=document.createElement("img");
       back.className="back";
-      back.src=image(assets.cardBack); back.alt="Рубашка карты";
+      back.src=image(assets.cardBack);
+      back.alt="Рубашка карты";
+      back.onerror=()=>showCardImageError(back,"Рубашка");
+
       const front=document.createElement("img");
-      front.className="front"; front.src=image(card.file); front.alt=card.id;
+      front.className="front";
+      front.src=image(card.file);
+      front.alt=`${card.id} — ${card.type === "penguin" ? "пингвин" : "рыбка"}`;
+      front.onerror=()=>showCardImageError(front,card.type==="penguin"?"Пингвин":"Рыбка");
+
       inner.append(back,front);
       b.append(inner);
-      b.dataset.cardIndex = String(index);
+      b.dataset.cardIndex=String(index);
       b.addEventListener("click",()=>flipCard(Number(b.dataset.cardIndex)));
       grid.appendChild(b);
     });
   }
+
   [...grid.children].forEach((b,index)=>{
-    b.dataset.cardIndex = String(index);
-    const card = game.cards[index];
-    const front = b.querySelector(".front");
-    if (card && front) {
-      front.src = image(card.file);
-      front.alt = `${card.id} — ${card.type === "penguin" ? "пингвин" : "рыбка"}`;
-      b.dataset.cardId = card.id;
-      b.dataset.cardType = card.type;
+    const card=game.cards[index];
+    const front=b.querySelector(".front");
+    if(card && front) {
+      const nextSrc=image(card.file);
+      if(front.getAttribute("src")!==nextSrc) front.src=nextSrc;
+      front.alt=`${card.id} — ${card.type==="penguin"?"пингвин":"рыбка"}`;
+      b.dataset.cardId=card.id;
+      b.dataset.cardType=card.type;
     }
-    b.classList.toggle("open",game.opened.includes(index)||game.matched.has(index));
+    const isOpen=game.opened.includes(index)||game.matched.has(index);
+    b.classList.toggle("open",isOpen);
+    const errorNote=b.querySelector(".card-image-error");
+    if(errorNote) errorNote.style.display=isOpen?"flex":"none";
     b.classList.toggle("matched",game.matched.has(index));
     b.classList.remove("wrong");
     b.disabled=game.matched.has(index);
   });
 }
+
+/* Если файл изображения отсутствует, вместо пустой карточки показываем подпись. */
+function showCardImageError(img,label) {
+  if(img.dataset.errorShown==="yes") return;
+  img.dataset.errorShown="yes";
+  img.style.opacity="0";
+  const card=img.closest(".memory-card");
+  if(!card) return;
+  let note=card.querySelector(".card-image-error");
+  if(!note) {
+    note=document.createElement("span");
+    note.className="card-image-error";
+    Object.assign(note.style,{
+      position:"absolute",inset:"8%",display:"none",alignItems:"center",
+      justifyContent:"center",textAlign:"center",padding:"4px",
+      color:"#fff",background:"rgba(7,21,45,.92)",border:"1px solid #fff",
+      borderRadius:"6px",font:"bold clamp(9px,1.4vw,15px) 'Courier New', monospace",
+      zIndex:"5",pointerEvents:"none"
+    });
+    card.appendChild(note);
+  }
+  note.textContent=`Не загрузилось: ${label}`;
+}
+
 function flipCard(index) {
   if(game.ended||game.locked||game.matched.has(index)||game.opened.includes(index))return;
-  play("click"); game.opened.push(index); renderCards();
+  if(!game.cards[index]) return;
+
+  play("click");
+  game.opened.push(index);
+  renderCards();
   if(game.opened.length<2)return;
-  game.moves++; game.locked=true;
+
+  game.moves++;
+  game.locked=true;
   const [a,b]=game.opened;
   const ca=game.cards[a], cb=game.cards[b];
   const match=ca.id===cb.id && ca.type!==cb.type;
+
   if(match) {
-    game.matched.add(a); game.matched.add(b);
-    if(game.level===2 && ca.id==="dreamer"){game.time=Math.min(99,game.time+10);}
-    game.opened=[]; game.locked=false; renderCards(); updateMemoryHud();
+    game.matched.add(a);
+    game.matched.add(b);
+    if(game.level===2 && ca.id==="dreamer") {
+      game.time=Math.min(99,game.time+10);
+    }
+    game.opened=[];
+    game.locked=false;
+    renderCards();
+    updateMemoryHud();
+
     if(game.matched.size===game.cards.length) {
       if(game.level<2) showLevelAdvance("memory",game.level+1);
       else endMemory(true);
       return;
     }
   } else {
-    game.misses++; updateMemoryHud();
+    game.misses++;
+    updateMemoryHud();
     const cards=[...document.querySelectorAll(".memory-card")];
-    cards[a]?.classList.add("wrong"); cards[b]?.classList.add("wrong");
-    if(game.level===2 && (ca.file==="goldfish.png"||cb.file==="goldfish.png")) game.time=Math.max(0,game.time-5);
-    if(game.misses>=game.cfg.missLimit||game.time<=0){later(()=>endMemory(false,game.misses>=game.cfg.missLimit?"Слишком много промахов":"Время вышло"),450);return;}
+    cards[a]?.classList.add("wrong");
+    cards[b]?.classList.add("wrong");
+
+    if(game.level===2 && (ca.file==="goldfish.png"||cb.file==="goldfish.png")) {
+      game.time=Math.max(0,game.time-5);
+      updateMemoryHud();
+    }
+
+    if(game.misses>=game.cfg.missLimit||game.time<=0) {
+      later(()=>endMemory(false,game.misses>=game.cfg.missLimit?"Слишком много промахов":"Время вышло"),450);
+      return;
+    }
+
     later(()=>{
-      game.opened=[]; game.locked=false; renderCards(); updateMemoryHud();
+      if(game.ended) return;
+      game.opened=[];
+      game.locked=false;
+      renderCards();
+      updateMemoryHud();
     },1200);
   }
 }
+
 function endMemory(won,reason="") {
   if(game.ended)return;
-  game.ended=true; clearTimers();
+  game.ended=true;
+  clearTimers();
   if(won){play("won");showWin();}
   else {play("lost");showLose("memory");}
 }
+
 showMenu();
