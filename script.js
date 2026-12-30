@@ -21,7 +21,7 @@ const assets = {
     ["chef","pizza_fish.png"], ["fisherman","hooked_fish.png"],
     ["athlete","medal_fish.png"], ["scientist","flask_fish.png"],
     ["musician","note_fish.png"], ["artist","palette_fish.png"],
-    ["sleepyhead","moon_fish.png"], ["dreamer","Goldfish.png"]
+    ["sleepyhead","moon_fish.png"], ["dreamer","goldfish.png"]
   ],
   cardBack: "card_shirt.png",
   heart: "heart-life.png", gift: "gift.png", game1: "game_cover1.png",
@@ -54,23 +54,12 @@ function play(name) {
 function clearTimers() { timers.forEach(clearTimeout); timers = []; }
 function later(fn, ms) { const t = setTimeout(fn, ms); timers.push(t); return t; }
 function image(file) { return IMG + file; }
-function updateStageMetrics() {
-  // One measured distance is shared by snow and falling objects.
-  // Transform-based movement avoids recalculating layout on every animation frame.
-  const height = stage.clientHeight || 600;
-  stage.style.setProperty("--fall-distance", `${height * 1.24}px`);
-}
-window.addEventListener("resize", updateStageMetrics, { passive: true });
-
 function setScene(file) {
-  scene.onload = () => {
-    if (scene.naturalWidth && scene.naturalHeight) {
-      stage.style.aspectRatio = `${scene.naturalWidth} / ${scene.naturalHeight}`;
-    }
-    updateStageMetrics();
-  };
   scene.src = image(file);
-  updateStageMetrics();
+  scene.onload = () => {
+    const ratio = scene.naturalWidth / scene.naturalHeight;
+    stage.style.aspectRatio = `${scene.naturalWidth} / ${scene.naturalHeight}`;
+  };
 }
 function clearLayer() { layer.innerHTML = ""; }
 function el(tag, cls, parent = layer) {
@@ -118,7 +107,7 @@ function showMenu() {
   clearTimers(); clearLayer(); currentScreen = "menu";
   setScene(assets.menu);
   const chars = el("img", "main-characters"); chars.src = image(assets.characters);
-  addSnow(28, "snow menu-snow");
+  addSnow(64, "snow menu-snow");
   soundControl();
   // Нажимаются только две нарисованные игровые кнопки на исходном фоне.
   hotspot("Первая игра", 9, 78, 35, 18, () => startCatch(0));
@@ -160,7 +149,7 @@ function spawnCatchObject() {
   const startX=5+Math.random()*84;
   obj.style.left=startX+"%"; obj.style.top="-12%";
   const duration=13.5-(game.level*0.8);
-  obj.style.transition=`transform ${duration}s linear`;
+  obj.style.transition=`top ${duration}s linear`;
   const remove=()=>obj.remove();
   obj.onclick=()=>{
     if(game.ended) return;
@@ -172,7 +161,7 @@ function spawnCatchObject() {
       if(game.score>=cfg.goal) endCatch(true);
     }
   };
-  requestAnimationFrame(()=>requestAnimationFrame(()=>obj.style.transform="translate3d(0, var(--fall-distance), 0)"));
+  requestAnimationFrame(()=>requestAnimationFrame(()=>obj.style.top="112%"));
   later(remove,duration*1000+100);
   later(spawnCatchObject,cfg.delay);
 }
@@ -305,13 +294,12 @@ function renderCards() {
   }
 
   [...grid.children].forEach((b,index)=>{
-    // После перемешивания синхронизируем лицевую сторону с новым элементом game.cards.
-    // Сами кнопки остаются на месте, поэтому анимация переворота не сбивается.
-    const card = game.cards[index];
+    // Синхронизируем картинку с game.cards после перемешивания.
     const front = b.querySelector(".front");
-    if (card && front && front.getAttribute("src") !== image(card.file)) {
+    const card = game.cards[index];
+    if (front && card) {
       front.src = image(card.file);
-      front.alt = `${card.id} — ${card.type === "penguin" ? "пингвин" : "рыбка"}`;
+      front.alt = card.id;
     }
     b.classList.toggle("open",game.opened.includes(index)||game.matched.has(index));
     b.classList.toggle("matched",game.matched.has(index));
@@ -342,7 +330,7 @@ function flipCard(index) {
     game.misses++; updateMemoryHud();
     const cards=[...document.querySelectorAll(".memory-card")];
     cards[a]?.classList.add("wrong"); cards[b]?.classList.add("wrong");
-    if(game.level===2 && (ca.file==="Goldfish.png"||cb.file==="Goldfish.png")) game.time=Math.max(0,game.time-5);
+    if(game.level===2 && (ca.file==="goldfish.png"||cb.file==="goldfish.png")) game.time=Math.max(0,game.time-5);
     if(game.misses>=game.cfg.missLimit||game.time<=0){later(()=>endMemory(false,game.misses>=game.cfg.missLimit?"Слишком много промахов":"Время вышло"),450);return;}
     later(()=>{
       game.opened=[]; game.locked=false; renderCards(); updateMemoryHud();
