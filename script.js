@@ -237,54 +237,125 @@ function showLetter(index) {
   close.addEventListener("click", () => { play("click"); showWin(); });
 }
 
-/* MEMORY: пары связаны одним id. Порядок карточек фиксированный, без перемешивания. */
+/* MEMORY: пары связаны одним id, карточки перемешиваются */
 const memoryLevels=[
-  {pairs:4,time:110,shuffle:false,bonus:false,missLimit:3},
-  {pairs:6,time:90,shuffle:false,bonus:false,missLimit:5},
-  {pairs:8,time:70,shuffle:false,bonus:true,missLimit:5}
+  {pairs:4,time:110,shuffle:true,bonus:false,missLimit:3},
+  {pairs:6,time:90,shuffle:true,bonus:false,missLimit:5},
+  {pairs:8,time:70,shuffle:true,bonus:true,missLimit:5}
 ];
 
+function shuffleMemoryCards(cards) {
+  // Перемешиваем карточки до тех пор, пока одинаковые пары
+  // не перестанут стоять рядом.
+  for (let attempt = 0; attempt < 1000; attempt++) {
+    const result = [...cards];
+
+    for (let i = result.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [result[i], result[j]] = [result[j], result[i]];
+    }
+
+    const hasAdjacentPair = result.some(
+      (card, i) => i > 0 && card.id === result[i - 1].id
+    );
+
+    if (!hasAdjacentPair) return result;
+  }
+
+  // Запасной вариант: сначала пингвины, затем рыбки.
+  const penguins = cards.filter(card => card.type === "penguin");
+  const fish = cards.filter(card => card.type === "fish");
+
+  for (let i = penguins.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [penguins[i], penguins[j]] = [penguins[j], penguins[i]];
+  }
+
+  for (let i = fish.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [fish[i], fish[j]] = [fish[j], fish[i]];
+  }
+
+  // Не допускаем совпадения на границе двух групп.
+  if (penguins.length && fish.length &&
+      penguins[penguins.length - 1].id === fish[0].id) {
+    const differentIndex = fish.findIndex(
+      card => card.id !== penguins[penguins.length - 1].id
+    );
+
+    if (differentIndex > 0) {
+      [fish[0], fish[differentIndex]] =
+        [fish[differentIndex], fish[0]];
+    }
+  }
+
+  return [...penguins, ...fish];
+}
+
 function startMemory(level) {
-  clearTimers(); clearLayer(); currentScreen="memory";
-  const cfg=memoryLevels[level];
-  const chosen=assets.penguins.slice(0,cfg.pairs);
-  const cards=[];
-  chosen.forEach(([id,penguin])=>{
-    const fishEntry=assets.fish.find(x=>x[0]===id);
+  clearTimers();
+  clearLayer();
+  currentScreen = "memory";
+
+  const cfg = memoryLevels[level];
+  const chosen = assets.penguins.slice(0, cfg.pairs);
+  const cards = [];
+
+  chosen.forEach(([id, penguin]) => {
+    const fishEntry = assets.fish.find(x => x[0] === id);
+
     if (!fishEntry) {
       console.error("Для пары не найдена рыбка:", id);
       return;
     }
-    // Каждая пара стоит рядом: сначала пингвин, затем соответствующая рыбка.
+
     cards.push(
-      {id,type:"penguin",file:penguin},
-      {id,type:"fish",file:fishEntry[1]}
+      {id, type:"penguin", file:penguin},
+      {id, type:"fish", file:fishEntry[1]}
     );
   });
 
-  game={
-    level,cfg,cards,opened:[],matched:new Set(),misses:0,moves:0,
-    time:cfg.time,locked:false,ended:false
+  // Главное изменение: перемешиваем готовую колоду.
+  const mixedCards = shuffleMemoryCards(cards);
+
+  game = {
+    level,
+    cfg,
+    cards: mixedCards,
+    opened: [],
+    matched: new Set(),
+    misses: 0,
+    moves: 0,
+    time: cfg.time,
+    locked: false,
+    ended: false
   };
-  setScene(assets.game2); gameControls();
-  const hud=el("div","hud"); hud.id="memoryHud";
-  const grid=el("div","card-grid"); grid.id="cardGrid";
-  renderCards(); updateMemoryHud();
 
-  const tick=setInterval(()=>{
-    if(game.ended){clearInterval(tick);return;}
-    game.time--; updateMemoryHud();
-    if(game.time<=0) endMemory(false,"Время вышло");
-  },1000);
+  setScene(assets.game2);
+  gameControls();
+
+  const hud = el("div", "hud");
+  hud.id = "memoryHud";
+
+  const grid = el("div", "card-grid");
+  grid.id = "cardGrid";
+
+  renderCards();
+  updateMemoryHud();
+
+  const tick = setInterval(() => {
+    if (game.ended) {
+      clearInterval(tick);
+      return;
+    }
+
+    game.time--;
+    updateMemoryHud();
+
+    if (game.time <= 0) endMemory(false, "Время вышло");
+  }, 1000);
+
   timers.push(tick);
-}
-
-function updateMemoryHud() {
-  const h=document.getElementById("memoryHud"); if(!h)return;
-  h.innerHTML=`ПАРЫ: ${game.matched.size/2}/${game.cfg.pairs}
-ВРЕМЯ: ${game.time} сек
-ПРОМАХИ: ${game.misses}/${game.cfg.missLimit}
-УРОВЕНЬ: ${["ЛЁГКИЙ","СРЕДНИЙ","СЛОЖНЫЙ"][game.level]}`;
 }
 
 function renderCards() {
